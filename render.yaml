@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: jarvis-cloud
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT server:app
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: PHONE_TOKEN
+        generateValue: true
+      - key: DEVICE_TOKEN
+        generateValue: true
+      - key: APP_SECRET
+        generateValue: true

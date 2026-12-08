@@ -1,0 +1,6 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+firmware/JarvisCloud/config.h
+firmware/JarvisCloud/ca_cert.h

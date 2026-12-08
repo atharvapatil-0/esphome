@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis Cloud</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e7eefb;font:16px system-ui,sans-serif}main{max-width:680px;margin:auto;padding:24px 16px 40px}h1{font-size:32px;margin:0}h2{font-size:18px;margin:0 0 12px}.sub{color:#9baccc;font-size:14px;margin:6px 0 18px}.panel{background:#131e30;border:1px solid #263550;border-radius:18px;padding:18px;margin:14px 0}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1;min-width:0}input,select,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #3b4b65;color:inherit;background:#172439}input{width:100%}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button.primary{background:#2768df;border-color:#2768df;color:white}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7cb1ff;outline-offset:2px}.eyes{display:flex;justify-content:center;gap:30px;margin:14px auto 20px}.eyes i{width:58px;height:46px;background:#75caff;border-radius:16px}.status{color:#9adfca;text-align:center;font-size:14px}.status.error{color:#ffb5ae}.muted{color:#9baccc;font-size:13px}audio{width:100%;margin:12px 0} #answer{white-space:pre-wrap;overflow-wrap:anywhere}ol{padding-left:24px}li{margin:8px 0;overflow-wrap:anywhere}label{display:block;font-size:14px;color:#bccae1;margin-bottom:6px}#access[hidden],#dashboard[hidden]{display:none}.controls button{flex:1;min-width:85px}.title{overflow-wrap:anywhere}small{color:#9baccc}
+</style>
+</head>
+<body><main>
+<h1>Jarvis Cloud</h1><p class="sub">Your phone is the microphone and audio player. ESP32 displays the eyes.</p>
+<section id="access" class="panel">
+<h2>Connect to your assistant</h2><form id="loginForm"><label for="token">Private phone access token</label><div class="row"><input id="token" type="password" required placeholder="Enter PHONE_TOKEN" class="grow" autocomplete="current-password"><button class="primary">Connect</button></div></form>
+<p id="loginError" class="muted" role="alert"></p>
+</section>
+<div id="dashboard" hidden>
+<section class="panel">
+<div class="eyes" aria-hidden="true"><i></i><i></i></div><p class="status" id="status" role="status">Ready</p>
+<div class="row"><button id="mic" class="primary grow">🎙 Speak to Jarvis</button><select id="language" aria-label="Recognition language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mr-IN">मराठी</option></select></div>
+<p class="muted" id="micNote">Tap the microphone, say a command or question, then wait. Keep the page open.</p>
+<form id="commandForm"><div class="row"><input id="command" class="grow" maxlength="1500" placeholder="Ask anything or play a song" required><button>Send</button></div></form>
+<p id="answer" aria-live="polite"></p>
+</section>
+<section class="panel">
+<h2>Music & voice</h2><div id="now" class="title">Nothing playing</div>
+<audio id="audio" controls preload="none" playsinline></audio>
+<div class="row controls"><button id="previous">Previous</button><button id="pause">Pause</button><button id="resume">Resume</button><button id="next">Next</button><button id="stop">Stop</button></div>
+<div class="row" style="margin-top:10px"><button id="repeat">Repeat: off</button><button id="shuffle">Shuffle: off</button><button id="mute">Mute</button><button id="skipAd">Skip ads</button></div>
+<label for="volume" style="margin-top:14px">Volume</label><input id="volume" type="range" min="0" max="100" value="100">
+<p class="muted">If phone volume controls override this slider, use the speaker or phone volume buttons.</p>
+</section>
+<section class="panel"><h2>Queue</h2><form id="queueForm"><div class="row"><input id="song" class="grow" placeholder="Song name or artist" maxlength="250" required><button>Add</button></div></form><ol id="queue"></ol><button id="clearQ">Clear queue</button></section>
+<div class="row"><button id="reset">Clear conversation</button><button id="logout">Sign out</button></div>
+<p class="muted">No permanent song files. Online availability is source-dependent. Use audio you have permission to stream.</p>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const audio=$('audio'); let current=null, queue=[], past=[], repeat='off', shuffle=false, generation=0, busy=false, signedIn=false, speechURL=null, recognition=null, browserSpeaking=false, lastFace='Ready';
+function status(message, bad=false){$('status').textContent=message;$('status').classList.toggle('error',bad)}
+async function api(path,data){
+ const res=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const body=await res.json().catch(()=>({error:'Server unavailable'}));
+ if(!res.ok){if(res.status===401&&signedIn) show(false);throw Error(body.error||'Request failed');}return body;
+}
+function show(ok){signedIn=ok;$('access').hidden=ok;$('dashboard').hidden=!ok;}
+function face(value){lastFace=value;if(signedIn)api('/api/state',{face:value}).catch(()=>{});}
+async function attemptPlay(){try{await audio.play();}catch(e){status('Tap Play or Resume to allow audio playback.',true);}}
+function releaseSpeech(){if(speechURL){URL.revokeObjectURL(speechURL);speechURL=null;}}
+function stopAudio(){audio.pause();audio.removeAttribute('src');audio.load();releaseSpeech();if(window.speechSynthesis)speechSynthesis.cancel();browserSpeaking=false;}
+function renderQueue(){const list=$('queue');list.replaceChildren();queue.forEach((q,i)=>{const li=document.createElement('li');li.textContent=q+' ';const b=document.createElement('button');b.textContent='Play';b.onclick=()=>{const song=queue.splice(i,1)[0];renderQueue();playSong(song)};li.append(b);list.append(li)})}
+function remember(){if(current?.kind==='music'){past.push(current.query);if(past.length>30)past.shift();}}
+async function playSong(q, rememberOld=true){
+ q=q.trim();if(!q)return;if(rememberOld)remember();const id=++generation;
+ stopAudio();current={kind:'music',query:q,title:q};$('now').textContent='Searching: '+q;status('Searching online…');face('Thinking');
+ try{const r=await api('/api/music/search',{query:q});if(id!==generation)return;current.title=r.title;$('now').textContent=r.title;audio.src=r.url;await attemptPlay();}
+ catch(e){if(id===generation){current=null;$('now').textContent='Nothing playing';face('Ready');status(e.message,true);}}
+}
+function takeNext(){if(!queue.length)return null;return queue.splice(shuffle?Math.floor(Math.random()*queue.length):0,1)[0]}
+function nextTrack(){const q=takeNext();renderQueue();if(q)playSong(q);else stopAll('Queue is empty.');}
+function prevTrack(){const q=past.pop();if(!q){status('No previous track');return;}if(current?.kind==='music')queue.unshift(current.query);renderQueue();playSong(q,false)}
+function stopAll(message='Stopped'){++generation;stopAudio();current=null;$('now').textContent='Nothing playing';face('Ready');status(message)}
+function addQueue(q){if(queue.length>=50){status('Queue full',true);return;}if(q.trim())queue.push(q.trim());renderQueue();status('Added to queue');}
+function toggleRepeat(mode){repeat=mode||({off:'one',one:'all',all:'off'})[repeat];$('repeat').textContent='Repeat: '+repeat}
+function toggleShuffle(value){shuffle=typeof value==='boolean'?value:!shuffle;$('shuffle').textContent='Shuffle: '+(shuffle?'on':'off')}
+function toggleMute(value){audio.muted=typeof value==='boolean'?value:!audio.muted;$('mute').textContent=audio.muted?'Unmute':'Mute'}
+function setVolume(n){const v=Math.max(0,Math.min(100,n));audio.volume=v/100;$('volume').value=v;status('Volume '+v+'%');}
+audio.onplaying=()=>{if(current&&audio.getAttribute('src')&&!audio.paused){face(current.kind==='music'?'Music':'Speaking');status('Playing');}};
+audio.onpause=()=>{if(current&&audio.getAttribute('src')&&audio.paused&&!audio.ended){face('Ready');status('Paused');}};
+audio.onwaiting=()=>{if(current)status('Buffering…')};
+audio.onerror=()=>{if(current&&audio.getAttribute('src')){face('Ready');status('Audio failed. Search again or check your network.',true);}};
+audio.onended=()=>{if(!current)return;const old=current;if(old.kind==='speech'){stopAll('Ready');return;}if(repeat==='one'){playSong(old.query,false);return;}if(repeat==='all')queue.push(old.query);nextTrack();};
+function pause(){audio.pause();if(browserSpeaking&&window.speechSynthesis)speechSynthesis.pause();}
+async function resume(){if(browserSpeaking){speechSynthesis.resume();face('Speaking');return;}if(audio.getAttribute('src'))await attemptPlay();else status('Nothing to resume');}
+function browserSpeech(text,lang){if(!window.speechSynthesis){status('Read the reply on screen; voice unavailable.',true);return;}const msg=new SpeechSynthesisUtterance(text);msg.lang=lang;msg.onstart=()=>{browserSpeaking=true;face('Speaking');status('Speaking');};msg.onend=msg.onerror=()=>{browserSpeaking=false;face('Ready');status('Ready');};speechSynthesis.speak(msg);}
+async function ask(text){
+ if(busy){status('Jarvis is busy');return;}busy=true;const id=++generation;stopAudio();current=null;face('Thinking');status('Thinking…');$('answer').textContent='';
+ try{const lang=$('language').value;const r=await api('/api/ask',{text,language:lang});if(id!==generation)return;$('answer').textContent=r.reply;if(r.audio){const bytes=Uint8Array.from(atob(r.audio),x=>x.charCodeAt(0));speechURL=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));current={kind:'speech',title:'Jarvis reply'};$('now').textContent=current.title;audio.src=speechURL;await attemptPlay();}else{status(r.warning||'Ready');browserSpeech(r.reply,lang);}}
+ catch(e){if(id===generation){face('Ready');status(e.message,true)}}finally{busy=false;}
+}
+function command(raw){
+ const text=raw.trim().replace(/^jarvis[\s,.:!]+/i,'').trim().replace(/[.!?।]+$/,'');if(!text)return;
+ const t=text.toLowerCase();
+ if(/^play\s+/.test(t)){playSong(text.replace(/^play\s+(?:me\s+)?(?:song\s+|music\s+)?/i,''));return;}
+ for(const phrase of ['गाना बजाओ','गाना चलाओ','गाणं लाव','गाणे लाव','gana bajao','gana lava']){
+  if(t.startsWith(phrase+' ')||t.endsWith(' '+phrase)){playSong(text.replace(new RegExp(phrase,'i'),'').trim());return;}
+ }
+ let m=text.match(/^add\s+(.+?)\s+to\s+(?:the\s+)?queue$/i)||text.match(/^queue\s+(.+)$/i);if(m){addQueue(m[1]);return;}
+ m=t.match(/^(?:set\s+)?(?:music\s+)?volume(?:\s+to)?\s+(\d+)\s*(?:percent|%)?$/);if(m){setVolume(+m[1]);return;}
+ if(['pause','pause music','pause song','गाना रोक दो','गाणं थांबव'].includes(t)){pause();return;}
+ if(['resume','resume music','continue music','गाणं पुन्हा चालू कर'].includes(t)){resume();return;}
+ if(['stop','stop music','stop song','गाना बंद करो','गाणं बंद कर'].includes(t)){queue=[];renderQueue();stopAll();return;}
+ if(['next','next song','skip song','skip','अगला गाना','पुढचं गाणं'].includes(t)){nextTrack();return;}
+ if(['previous','previous song','पिछला गाना','मागचं गाणं'].includes(t)){prevTrack();return;}
+ if(['repeat this song','replay','restart song'].includes(t)){if(current?.kind==='music')playSong(current.query,false);return;}
+ if(['repeat on','repeat one','repeat all','repeat off'].includes(t)){toggleRepeat(t==='repeat all'?'all':t==='repeat off'?'off':'one');return;}
+ if(['shuffle','shuffle music','shuffle on','shuffle off'].includes(t)){toggleShuffle(t!=='shuffle off');return;}
+ if(['mute','mute music','unmute','unmute music'].includes(t)){toggleMute(!t.startsWith('unmute'));return;}
+ if(['volume up','increase volume','volume down','decrease volume'].includes(t)){setVolume(+($('volume').value)+(t.includes('up')||t.includes('increase')?10:-10));return;}
+ if(['skip ad','skip ads','skip advertisement'].includes(t)){status('This source has no official ad-skip control.',true);return;}
+ if(['now playing','what song is playing','which song is playing'].includes(t)){status(current?.title||'Nothing playing');return;}
+ if(t==='clear queue'){queue=[];renderQueue();return;}
+ if(t==='show queue'){status(queue.length?queue.join(', '):'Queue empty');return;}
+ ask(text);
+}
+$('loginForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/login',{token:$('token').value});$('token').value='';show(true);status('Ready')}catch(e){$('loginError').textContent=e.message}};
+$('commandForm').onsubmit=e=>{e.preventDefault();const text=$('command').value;$('command').value='';command(text)};
+$('queueForm').onsubmit=e=>{e.preventDefault();addQueue($('song').value);$('song').value=''};
+$('previous').onclick=prevTrack;$('next').onclick=nextTrack;$('pause').onclick=pause;$('resume').onclick=resume;
+$('stop').onclick=()=>{queue=[];renderQueue();stopAll()};$('repeat').onclick=()=>toggleRepeat();$('shuffle').onclick=()=>toggleShuffle();$('mute').onclick=()=>toggleMute();$('skipAd').onclick=()=>status('This source has no official ad-skip control.',true);$('volume').oninput=()=>setVolume(+$('volume').value);$('clearQ').onclick=()=>{queue=[];renderQueue()};
+$('reset').onclick=async()=>{try{await api('/api/reset',{});$('answer').textContent='';status('Conversation cleared')}catch(e){status(e.message,true)}};
+$('logout').onclick=async()=>{stopAll();try{await api('/api/logout',{});show(false)}catch(e){status(e.message,true)}};
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SpeechRecognition){$('mic').disabled=true;$('micNote').textContent='Speech recognition is not supported here. Use Chrome on Android or type commands.';}
+$('mic').onclick=()=>{
+ if(!SpeechRecognition)return;if(recognition){recognition.stop();return;}
+ const wasPlaying=!audio.paused;pause();let submitted=false;const rec=new SpeechRecognition();recognition=rec;
+ rec.lang=$('language').value;rec.interimResults=false;rec.continuous=false;
+ rec.onstart=()=>{face('Listening');status('Listening…');$('mic').textContent='Stop listening'};
+ rec.onresult=e=>{submitted=true;const text=e.results[0][0].transcript;$('answer').textContent='You: '+text;command(text);};
+ rec.onerror=e=>{status('Microphone: '+e.error,true)};
+ rec.onend=()=>{recognition=null;$('mic').textContent='🎙 Speak to Jarvis';if(!submitted){if(wasPlaying)resume();else face('Ready');}};
+ try{rec.start()}catch(e){recognition=null;face('Ready');status(e.message,true)}
+};
+setInterval(()=>{if(signedIn&&(lastFace==='Music'||lastFace==='Speaking'||lastFace==='Listening'))face(lastFace)},20000);
+api('/api/session').then(r=>show(r.authenticated)).catch(()=>show(false));
+</script>
+</body></html>

@@ -1,0 +1,7 @@
+Flask>=3.0,<4
+gunicorn>=22,<24
+python-dotenv>=1.0
+google-genai>=1.0
+edge-tts>=7.0
+yt-dlp>=2025.1.26
+imageio-ffmpeg>=0.6
