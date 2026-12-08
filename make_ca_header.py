@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 if len(sys.argv) != 2:
-    sys.exit("Usage: python make_ca_header.py https://YOUR-SERVICE.onrender.com")
+    sys.exit("Usage: python make_ca_header.py https://jarvis-cloud-j9o6.onrender.com")
 parsed = urlsplit(sys.argv[1])
 if parsed.scheme != "https" or not parsed.hostname:
     sys.exit("Supply the deployed HTTPS origin.")

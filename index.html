@@ -1,129 +1,460 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jarvis Cloud</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e7eefb;font:16px system-ui,sans-serif}main{max-width:680px;margin:auto;padding:24px 16px 40px}h1{font-size:32px;margin:0}h2{font-size:18px;margin:0 0 12px}.sub{color:#9baccc;font-size:14px;margin:6px 0 18px}.panel{background:#131e30;border:1px solid #263550;border-radius:18px;padding:18px;margin:14px 0}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1;min-width:0}input,select,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #3b4b65;color:inherit;background:#172439}input{width:100%}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button.primary{background:#2768df;border-color:#2768df;color:white}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #7cb1ff;outline-offset:2px}.eyes{display:flex;justify-content:center;gap:30px;margin:14px auto 20px}.eyes i{width:58px;height:46px;background:#75caff;border-radius:16px}.status{color:#9adfca;text-align:center;font-size:14px}.status.error{color:#ffb5ae}.muted{color:#9baccc;font-size:13px}audio{width:100%;margin:12px 0} #answer{white-space:pre-wrap;overflow-wrap:anywhere}ol{padding-left:24px}li{margin:8px 0;overflow-wrap:anywhere}label{display:block;font-size:14px;color:#bccae1;margin-bottom:6px}#access[hidden],#dashboard[hidden]{display:none}.controls button{flex:1;min-width:85px}.title{overflow-wrap:anywhere}small{color:#9baccc}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Jarvis Lite</title>
+    <style>
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #0b1220;
+            color: #e7eefb;
+            font: 16px system-ui, sans-serif
+        }
+
+        main {
+            max-width: 680px;
+            margin: auto;
+            padding: 24px 16px 40px
+        }
+
+        h1 {
+            font-size: 32px;
+            margin: 0
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0 0 12px
+        }
+
+        .sub {
+            color: #9baccc;
+            font-size: 14px;
+            margin: 6px 0 18px
+        }
+
+        .panel {
+            background: #131e30;
+            border: 1px solid #263550;
+            border-radius: 18px;
+            padding: 18px;
+            margin: 14px 0
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        .grow {
+            flex: 1;
+            min-width: 0
+        }
+
+        input,
+        select,
+        button {
+            font: inherit;
+            border-radius: 10px;
+            padding: 11px;
+            border: 1px solid #3b4b65;
+            color: inherit;
+            background: #172439
+        }
+
+        input {
+            width: 100%
+        }
+
+        button {
+            cursor: pointer
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: default
+        }
+
+        button.primary {
+            background: #2768df;
+            border-color: #2768df;
+            color: white
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible {
+            outline: 2px solid #7cb1ff;
+            outline-offset: 2px
+        }
+
+        .eyes {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 14px auto 20px
+        }
+
+        .eyes i {
+            width: 58px;
+            height: 46px;
+            background: #75caff;
+            border-radius: 16px
+        }
+
+        .status {
+            color: #9adfca;
+            text-align: center;
+            font-size: 14px
+        }
+
+        .status.error {
+            color: #ffb5ae
+        }
+
+        .muted {
+            color: #9baccc;
+            font-size: 13px
+        }
+
+        audio {
+            width: 100%;
+            margin: 12px 0
+        }
+
+        #answer {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere
+        }
+
+        ol {
+            padding-left: 24px
+        }
+
+        li {
+            margin: 8px 0;
+            overflow-wrap: anywhere
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            color: #bccae1;
+            margin-bottom: 6px
+        }
+
+        #access[hidden],
+        #dashboard[hidden] {
+            display: none
+        }
+
+        .controls button {
+            flex: 1;
+            min-width: 85px
+        }
+
+        .title {
+            overflow-wrap: anywhere
+        }
+
+        small {
+            color: #9baccc
+        }
+
+        a {
+            color: #9dccff
+        }
+
+        .eyes[data-face="Sleep"] i,
+        .eyes[data-face="Sad"] i {
+            height: 12px;
+            border-radius: 12px
+        }
+
+        .eyes[data-face="Happy"] i {
+            height: 30px;
+            border-radius: 50% 50% 10px 10px
+        }
+
+        .eyes[data-face="Listening"] i,
+        .eyes[data-face="Surprised"] i {
+            height: 58px
+        }
+
+        .eyes[data-face="Thinking"] i {
+            transform: translateX(8px)
+        }
+
+        .eyes[data-face="Ready"] i,
+        .eyes[data-face="Offline"] i {
+            animation: blink 4s infinite
+        }
+
+        @keyframes blink {
+
+            0%,
+            95%,
+            100% {
+                transform: scaleY(1)
+            }
+
+            97% {
+                transform: scaleY(.12)
+            }
+        }
+
+        #ytHost {
+            width: 100%;
+            min-height: 200px;
+            margin: 12px 0
+        }
+
+        #ytHost iframe {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16/9;
+            min-height: 200px
+        }
+
+        [hidden] {
+            display: none !important
+        }
+    </style>
 </head>
-<body><main>
-<h1>Jarvis Cloud</h1><p class="sub">Your phone is the microphone and audio player. ESP32 displays the eyes.</p>
-<section id="access" class="panel">
-<h2>Connect to your assistant</h2><form id="loginForm"><label for="token">Private phone access token</label><div class="row"><input id="token" type="password" required placeholder="Enter PHONE_TOKEN" class="grow" autocomplete="current-password"><button class="primary">Connect</button></div></form>
-<p id="loginError" class="muted" role="alert"></p>
-</section>
-<div id="dashboard" hidden>
-<section class="panel">
-<div class="eyes" aria-hidden="true"><i></i><i></i></div><p class="status" id="status" role="status">Ready</p>
-<div class="row"><button id="mic" class="primary grow">🎙 Speak to Jarvis</button><select id="language" aria-label="Recognition language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mr-IN">मराठी</option></select></div>
-<p class="muted" id="micNote">Tap the microphone, say a command or question, then wait. Keep the page open.</p>
-<form id="commandForm"><div class="row"><input id="command" class="grow" maxlength="1500" placeholder="Ask anything or play a song" required><button>Send</button></div></form>
-<p id="answer" aria-live="polite"></p>
-</section>
-<section class="panel">
-<h2>Music & voice</h2><div id="now" class="title">Nothing playing</div>
-<audio id="audio" controls preload="none" playsinline></audio>
-<div class="row controls"><button id="previous">Previous</button><button id="pause">Pause</button><button id="resume">Resume</button><button id="next">Next</button><button id="stop">Stop</button></div>
-<div class="row" style="margin-top:10px"><button id="repeat">Repeat: off</button><button id="shuffle">Shuffle: off</button><button id="mute">Mute</button><button id="skipAd">Skip ads</button></div>
-<label for="volume" style="margin-top:14px">Volume</label><input id="volume" type="range" min="0" max="100" value="100">
-<p class="muted">If phone volume controls override this slider, use the speaker or phone volume buttons.</p>
-</section>
-<section class="panel"><h2>Queue</h2><form id="queueForm"><div class="row"><input id="song" class="grow" placeholder="Song name or artist" maxlength="250" required><button>Add</button></div></form><ol id="queue"></ol><button id="clearQ">Clear queue</button></section>
-<div class="row"><button id="reset">Clear conversation</button><button id="logout">Sign out</button></div>
-<p class="muted">No permanent song files. Online availability is source-dependent. Use audio you have permission to stream.</p>
-</div>
-</main>
-<script>
-'use strict';
-const $=id=>document.getElementById(id);
-const audio=$('audio'); let current=null, queue=[], past=[], repeat='off', shuffle=false, generation=0, busy=false, signedIn=false, speechURL=null, recognition=null, browserSpeaking=false, lastFace='Ready';
-function status(message, bad=false){$('status').textContent=message;$('status').classList.toggle('error',bad)}
-async function api(path,data){
- const res=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
- const body=await res.json().catch(()=>({error:'Server unavailable'}));
- if(!res.ok){if(res.status===401&&signedIn) show(false);throw Error(body.error||'Request failed');}return body;
-}
-function show(ok){signedIn=ok;$('access').hidden=ok;$('dashboard').hidden=!ok;}
-function face(value){lastFace=value;if(signedIn)api('/api/state',{face:value}).catch(()=>{});}
-async function attemptPlay(){try{await audio.play();}catch(e){status('Tap Play or Resume to allow audio playback.',true);}}
-function releaseSpeech(){if(speechURL){URL.revokeObjectURL(speechURL);speechURL=null;}}
-function stopAudio(){audio.pause();audio.removeAttribute('src');audio.load();releaseSpeech();if(window.speechSynthesis)speechSynthesis.cancel();browserSpeaking=false;}
-function renderQueue(){const list=$('queue');list.replaceChildren();queue.forEach((q,i)=>{const li=document.createElement('li');li.textContent=q+' ';const b=document.createElement('button');b.textContent='Play';b.onclick=()=>{const song=queue.splice(i,1)[0];renderQueue();playSong(song)};li.append(b);list.append(li)})}
-function remember(){if(current?.kind==='music'){past.push(current.query);if(past.length>30)past.shift();}}
-async function playSong(q, rememberOld=true){
- q=q.trim();if(!q)return;if(rememberOld)remember();const id=++generation;
- stopAudio();current={kind:'music',query:q,title:q};$('now').textContent='Searching: '+q;status('Searching online…');face('Thinking');
- try{const r=await api('/api/music/search',{query:q});if(id!==generation)return;current.title=r.title;$('now').textContent=r.title;audio.src=r.url;await attemptPlay();}
- catch(e){if(id===generation){current=null;$('now').textContent='Nothing playing';face('Ready');status(e.message,true);}}
-}
-function takeNext(){if(!queue.length)return null;return queue.splice(shuffle?Math.floor(Math.random()*queue.length):0,1)[0]}
-function nextTrack(){const q=takeNext();renderQueue();if(q)playSong(q);else stopAll('Queue is empty.');}
-function prevTrack(){const q=past.pop();if(!q){status('No previous track');return;}if(current?.kind==='music')queue.unshift(current.query);renderQueue();playSong(q,false)}
-function stopAll(message='Stopped'){++generation;stopAudio();current=null;$('now').textContent='Nothing playing';face('Ready');status(message)}
-function addQueue(q){if(queue.length>=50){status('Queue full',true);return;}if(q.trim())queue.push(q.trim());renderQueue();status('Added to queue');}
-function toggleRepeat(mode){repeat=mode||({off:'one',one:'all',all:'off'})[repeat];$('repeat').textContent='Repeat: '+repeat}
-function toggleShuffle(value){shuffle=typeof value==='boolean'?value:!shuffle;$('shuffle').textContent='Shuffle: '+(shuffle?'on':'off')}
-function toggleMute(value){audio.muted=typeof value==='boolean'?value:!audio.muted;$('mute').textContent=audio.muted?'Unmute':'Mute'}
-function setVolume(n){const v=Math.max(0,Math.min(100,n));audio.volume=v/100;$('volume').value=v;status('Volume '+v+'%');}
-audio.onplaying=()=>{if(current&&audio.getAttribute('src')&&!audio.paused){face(current.kind==='music'?'Music':'Speaking');status('Playing');}};
-audio.onpause=()=>{if(current&&audio.getAttribute('src')&&audio.paused&&!audio.ended){face('Ready');status('Paused');}};
-audio.onwaiting=()=>{if(current)status('Buffering…')};
-audio.onerror=()=>{if(current&&audio.getAttribute('src')){face('Ready');status('Audio failed. Search again or check your network.',true);}};
-audio.onended=()=>{if(!current)return;const old=current;if(old.kind==='speech'){stopAll('Ready');return;}if(repeat==='one'){playSong(old.query,false);return;}if(repeat==='all')queue.push(old.query);nextTrack();};
-function pause(){audio.pause();if(browserSpeaking&&window.speechSynthesis)speechSynthesis.pause();}
-async function resume(){if(browserSpeaking){speechSynthesis.resume();face('Speaking');return;}if(audio.getAttribute('src'))await attemptPlay();else status('Nothing to resume');}
-function browserSpeech(text,lang){if(!window.speechSynthesis){status('Read the reply on screen; voice unavailable.',true);return;}const msg=new SpeechSynthesisUtterance(text);msg.lang=lang;msg.onstart=()=>{browserSpeaking=true;face('Speaking');status('Speaking');};msg.onend=msg.onerror=()=>{browserSpeaking=false;face('Ready');status('Ready');};speechSynthesis.speak(msg);}
-async function ask(text){
- if(busy){status('Jarvis is busy');return;}busy=true;const id=++generation;stopAudio();current=null;face('Thinking');status('Thinking…');$('answer').textContent='';
- try{const lang=$('language').value;const r=await api('/api/ask',{text,language:lang});if(id!==generation)return;$('answer').textContent=r.reply;if(r.audio){const bytes=Uint8Array.from(atob(r.audio),x=>x.charCodeAt(0));speechURL=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));current={kind:'speech',title:'Jarvis reply'};$('now').textContent=current.title;audio.src=speechURL;await attemptPlay();}else{status(r.warning||'Ready');browserSpeech(r.reply,lang);}}
- catch(e){if(id===generation){face('Ready');status(e.message,true)}}finally{busy=false;}
-}
-function command(raw){
- const text=raw.trim().replace(/^jarvis[\s,.:!]+/i,'').trim().replace(/[.!?।]+$/,'');if(!text)return;
- const t=text.toLowerCase();
- if(/^play\s+/.test(t)){playSong(text.replace(/^play\s+(?:me\s+)?(?:song\s+|music\s+)?/i,''));return;}
- for(const phrase of ['गाना बजाओ','गाना चलाओ','गाणं लाव','गाणे लाव','gana bajao','gana lava']){
-  if(t.startsWith(phrase+' ')||t.endsWith(' '+phrase)){playSong(text.replace(new RegExp(phrase,'i'),'').trim());return;}
- }
- let m=text.match(/^add\s+(.+?)\s+to\s+(?:the\s+)?queue$/i)||text.match(/^queue\s+(.+)$/i);if(m){addQueue(m[1]);return;}
- m=t.match(/^(?:set\s+)?(?:music\s+)?volume(?:\s+to)?\s+(\d+)\s*(?:percent|%)?$/);if(m){setVolume(+m[1]);return;}
- if(['pause','pause music','pause song','गाना रोक दो','गाणं थांबव'].includes(t)){pause();return;}
- if(['resume','resume music','continue music','गाणं पुन्हा चालू कर'].includes(t)){resume();return;}
- if(['stop','stop music','stop song','गाना बंद करो','गाणं बंद कर'].includes(t)){queue=[];renderQueue();stopAll();return;}
- if(['next','next song','skip song','skip','अगला गाना','पुढचं गाणं'].includes(t)){nextTrack();return;}
- if(['previous','previous song','पिछला गाना','मागचं गाणं'].includes(t)){prevTrack();return;}
- if(['repeat this song','replay','restart song'].includes(t)){if(current?.kind==='music')playSong(current.query,false);return;}
- if(['repeat on','repeat one','repeat all','repeat off'].includes(t)){toggleRepeat(t==='repeat all'?'all':t==='repeat off'?'off':'one');return;}
- if(['shuffle','shuffle music','shuffle on','shuffle off'].includes(t)){toggleShuffle(t!=='shuffle off');return;}
- if(['mute','mute music','unmute','unmute music'].includes(t)){toggleMute(!t.startsWith('unmute'));return;}
- if(['volume up','increase volume','volume down','decrease volume'].includes(t)){setVolume(+($('volume').value)+(t.includes('up')||t.includes('increase')?10:-10));return;}
- if(['skip ad','skip ads','skip advertisement'].includes(t)){status('This source has no official ad-skip control.',true);return;}
- if(['now playing','what song is playing','which song is playing'].includes(t)){status(current?.title||'Nothing playing');return;}
- if(t==='clear queue'){queue=[];renderQueue();return;}
- if(t==='show queue'){status(queue.length?queue.join(', '):'Queue empty');return;}
- ask(text);
-}
-$('loginForm').onsubmit=async e=>{e.preventDefault();try{await api('/api/login',{token:$('token').value});$('token').value='';show(true);status('Ready')}catch(e){$('loginError').textContent=e.message}};
-$('commandForm').onsubmit=e=>{e.preventDefault();const text=$('command').value;$('command').value='';command(text)};
-$('queueForm').onsubmit=e=>{e.preventDefault();addQueue($('song').value);$('song').value=''};
-$('previous').onclick=prevTrack;$('next').onclick=nextTrack;$('pause').onclick=pause;$('resume').onclick=resume;
-$('stop').onclick=()=>{queue=[];renderQueue();stopAll()};$('repeat').onclick=()=>toggleRepeat();$('shuffle').onclick=()=>toggleShuffle();$('mute').onclick=()=>toggleMute();$('skipAd').onclick=()=>status('This source has no official ad-skip control.',true);$('volume').oninput=()=>setVolume(+$('volume').value);$('clearQ').onclick=()=>{queue=[];renderQueue()};
-$('reset').onclick=async()=>{try{await api('/api/reset',{});$('answer').textContent='';status('Conversation cleared')}catch(e){status(e.message,true)}};
-$('logout').onclick=async()=>{stopAll();try{await api('/api/logout',{});show(false)}catch(e){status(e.message,true)}};
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SpeechRecognition){$('mic').disabled=true;$('micNote').textContent='Speech recognition is not supported here. Use Chrome on Android or type commands.';}
-$('mic').onclick=()=>{
- if(!SpeechRecognition)return;if(recognition){recognition.stop();return;}
- const wasPlaying=!audio.paused;pause();let submitted=false;const rec=new SpeechRecognition();recognition=rec;
- rec.lang=$('language').value;rec.interimResults=false;rec.continuous=false;
- rec.onstart=()=>{face('Listening');status('Listening…');$('mic').textContent='Stop listening'};
- rec.onresult=e=>{submitted=true;const text=e.results[0][0].transcript;$('answer').textContent='You: '+text;command(text);};
- rec.onerror=e=>{status('Microphone: '+e.error,true)};
- rec.onend=()=>{recognition=null;$('mic').textContent='🎙 Speak to Jarvis';if(!submitted){if(wasPlaying)resume();else face('Ready');}};
- try{rec.start()}catch(e){recognition=null;face('Ready');status(e.message,true)}
-};
-setInterval(()=>{if(signedIn&&(lastFace==='Music'||lastFace==='Speaking'||lastFace==='Listening'))face(lastFace)},20000);
-api('/api/session').then(r=>show(r.authenticated)).catch(()=>show(false));
-</script>
-</body></html>
+
+<body>
+    <main>
+        <h1>Jarvis Lite</h1>
+        <p class="sub">Offline basics · Gemini AI · Online music · ESP32 eyes</p>
+        <section id="access" class="panel">
+            <h2>Connect to your assistant</h2>
+            <form id="loginForm"><label for="token">Private phone access token</label>
+                <div class="row"><input id="token" type="password" required placeholder="Enter PHONE_TOKEN" class="grow"
+                        autocomplete="current-password"><button class="primary">Connect</button></div>
+            </form>
+            <p><button id="localMode" type="button">Use offline basics</button></p>
+            <p id="loginError" class="muted" role="alert"></p>
+        </section>
+        <div id="dashboard" hidden>
+            <p id="network" class="muted" role="status"></p>
+            <section class="panel">
+                <div class="eyes" aria-hidden="true"><i></i><i></i></div>
+                <p class="status" id="status" role="status">Ready</p>
+                <div class="row"><button id="mic" class="primary grow">🎙 Speak to Jarvis</button><select id="language"
+                        aria-label="Recognition language">
+                        <option value="en-IN">English</option>
+                        <option value="hi-IN">हिन्दी</option>
+                        <option value="mr-IN">मराठी</option>
+                    </select></div>
+                <p class="muted" id="micNote">Tap the microphone, say a command or question, then wait. Keep the page
+                    open.</p>
+                <form id="commandForm">
+                    <div class="row"><input id="command" class="grow" maxlength="1500"
+                            placeholder="Ask anything or play a song" required><button>Send</button></div>
+                </form>
+                <p id="answer" aria-live="polite"></p>
+            </section>
+            <section class="panel">
+                <h2>Music & voice</h2>
+                <div id="now" class="title">Nothing playing</div>
+                <audio id="audio" controls preload="none" playsinline hidden></audio>
+                <div id="ytHost" hidden>
+                    <div id="ytSlot"></div>
+                </div>
+                <p><a id="ytLink" target="_blank" rel="noopener" hidden>Open in YouTube</a></p>
+                <p class="muted">Music plays in the visible official YouTube player. YouTube may use ads, restrict a
+                    video or require a tap to play. <a href="https://www.youtube.com/t/terms" target="_blank"
+                        rel="noopener">YouTube Terms</a> · <a href="https://policies.google.com/privacy" target="_blank"
+                        rel="noopener">Google Privacy Policy</a></p>
+                <div class="row controls"><button id="previous">Previous</button><button
+                        id="pause">Pause</button><button id="resume">Resume</button><button
+                        id="next">Next</button><button id="stop">Stop</button></div>
+                <div class="row" style="margin-top:10px"><button id="repeat">Repeat: off</button><button
+                        id="shuffle">Shuffle: off</button><button id="mute">Mute</button></div>
+                <label for="volume" style="margin-top:14px">Volume</label><input id="volume" type="range" min="0"
+                    max="100" value="100">
+                <p class="muted">If phone volume controls override this slider, use the speaker or phone volume buttons.
+                </p>
+            </section>
+            <section class="panel">
+                <h2>Queue</h2>
+                <form id="queueForm">
+                    <div class="row"><input id="song" class="grow" placeholder="Song name or artist" maxlength="250"
+                            required><button>Add</button></div>
+                </form>
+                <ol id="queue"></ol><button id="clearQ">Clear queue</button>
+            </section>
+            <div class="row"><button id="reset">Clear conversation</button><button id="logout">Sign out /
+                    connect</button></div>
+            <p class="muted">Basic commands work locally after the first online visit. Offline voice depends on
+                installed speech services. No songs are stored.</p>
+        </div>
+    </main>
+    <script src="/agent.js"></script>
+    <script>
+        'use strict';
+        const $ = id => document.getElementById(id), audio = $('audio'), lang = () => $('language').value;
+        let signedIn = false, cloud = false, localMode = false, current = null, player = null, ytLoading = null, playing = false, generation = 0, busy = false, recognition = null, speechURL = null, browserSpeaking = false, lastFace = 'Ready', queue = [], previous = [], candidates = [], repeat = 'off', shuffle = false, muted = false, volume = 100;
+        function status(message, bad = false) { $('status').textContent = message; $('status').classList.toggle('error', bad) }
+        function network() { $('network').textContent = cloud ? 'Cloud connected · Gemini & music available' : navigator.onLine ? 'Local mode · Sign in or reconnect to use Gemini and online songs' : 'Offline · Basic commands only'; }
+        function display(ok) { $('access').hidden = ok; $('dashboard').hidden = !ok; network(); }
+        async function api(path, data, timeout = 45000) {
+            const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeout);
+            try {
+                const r = await fetch(path, { ...(data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }), cache: 'no-store', signal: controller.signal });
+                const b = await r.json().catch(() => ({ error: 'Server unavailable' }));
+                if (!r.ok) { if (r.status === 401) { signedIn = false; cloud = false; network(); } throw Error(b.error || 'Request failed'); } return b;
+            } finally { clearTimeout(timer) }
+        }
+        async function probe() {
+            if (!navigator.onLine) { cloud = false; network(); return; }
+            try { const r = await api('/api/session', undefined, 6000); signedIn = r.authenticated; cloud = signedIn; if (signedIn && !localMode) display(true); network(); }
+            catch { cloud = false; network(); }
+        }
+        function face(value) { lastFace = value; document.querySelector('.eyes').dataset.face = value; if (cloud) api('/api/state', { face: value }, 6000).catch(() => { }); }
+        function languageMessage(en, hi, mr) { return lang() === 'mr-IN' ? mr : lang() === 'hi-IN' ? hi : en }
+        function internetMessage() { return languageMessage('Please connect to the internet and sign in for music or advanced questions.', 'गाने और कठिन सवालों के लिए इंटरनेट से जुड़ें और लॉग इन करें।', 'गाणी आणि अवघड प्रश्नांसाठी इंटरनेटशी कनेक्ट करा आणि लॉग इन करा.') }
+        function speech(text, express = 'Speaking') {
+            $('answer').textContent = text;
+            face(express); status(text);
+            if (!window.speechSynthesis) { if (express === 'Speaking') face('Ready'); return; }
+            speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang();
+            const voices = speechSynthesis.getVoices(), prefix = lang().split('-')[0];
+            const voice = voices.find(v => v.lang.toLowerCase().startsWith(prefix) && v.localService) || (navigator.onLine ? voices.find(v => v.lang.toLowerCase().startsWith(prefix)) : null);
+            if (voice) u.voice = voice;
+            else if (!navigator.onLine) { status('Offline voice unavailable; reply is on screen.', true); if (express === 'Speaking') face('Ready'); return; }
+            const epoch = generation;
+            u.onstart = () => { browserSpeaking = true; }; u.onend = () => { if (epoch !== generation) return; browserSpeaking = false; if (express === 'Speaking') face('Ready'); }; u.onerror = () => { if (epoch === generation) { browserSpeaking = false; status('Voice unavailable; reply is on screen.', true); if (express === 'Speaking') face('Ready'); } };
+            speechSynthesis.speak(u);
+        }
+        function destroyOutput() {
+            playing = false; if (player) { try { player.destroy() } catch { } player = null; }
+            $('ytSlot').replaceChildren(); $('ytHost').hidden = true;
+            audio.pause(); audio.removeAttribute('src'); audio.load(); audio.hidden = true;
+            if (speechURL) { URL.revokeObjectURL(speechURL); speechURL = null; }
+            if (window.speechSynthesis) speechSynthesis.cancel(); browserSpeaking = false;
+        }
+        function stopAll(message = 'Ready') { ++generation; current = null; destroyOutput(); $('now').textContent = 'Nothing playing'; $('ytLink').hidden = true; face('Ready'); status(message); }
+        function showLink(query, id) { const link = $('ytLink'); link.href = id ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(id) : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query); link.hidden = false; link.textContent = id ? 'Open this video in YouTube' : 'Search on YouTube'; }
+        function loadYT() {
+            if (window.YT?.Player) return Promise.resolve();
+            if (ytLoading) return ytLoading;
+            ytLoading = new Promise((resolve, reject) => {
+                const tag = document.createElement('script'), timer = setTimeout(() => { tag.remove(); reject(Error('YouTube player did not load')); }, 12000);
+                window.onYouTubeIframeAPIReady = () => { clearTimeout(timer); resolve() };
+                tag.onerror = () => { clearTimeout(timer); tag.remove(); reject(Error('YouTube player is unavailable')); };
+                tag.src = 'https://www.youtube.com/iframe_api'; document.head.append(tag);
+            }).catch(e => { ytLoading = null; throw e });
+            return ytLoading;
+        }
+        function remember() { if (current?.kind === 'music' && current.id) { previous.push({ ...current }); if (previous.length > 30) previous.shift() } }
+        async function playTrack(track, rememberOld = true) {
+            if (!navigator.onLine) { stopAll(); speech(internetMessage()); return; }
+            if (rememberOld) remember(); const seq = ++generation; destroyOutput();
+            current = { ...track, kind: 'music' }; $('now').textContent = track.title; showLink(track.query, track.id); $('ytHost').hidden = false; face('Thinking'); status('Loading YouTube…');
+            try {
+                await loadYT(); if (seq !== generation) return;
+                const target = document.createElement('div'); $('ytSlot').replaceChildren(target);
+                const valid = () => seq === generation;
+                player = new YT.Player(target, {
+                    width: '100%', height: '240', videoId: track.id, playerVars: { playsinline: 1, origin: location.origin, autoplay: 0 }, events: {
+                        onReady: e => { if (!valid()) return; const iframe = e.target.getIframe(); iframe.referrerPolicy = 'strict-origin-when-cross-origin'; iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); e.target.setVolume(volume); if (muted) e.target.mute(); status('Tap Play if playback does not start.'); if (!document.hidden) e.target.playVideo(); },
+                        onAutoplayBlocked: () => { if (valid()) { face('Ready'); status('Tap Play in the YouTube player to start.'); } },
+                        onStateChange: e => { if (!valid()) return; playing = e.data === 1; if (e.data === 1) { face('Music'); status('Playing'); } else if (e.data === 2) { face('Ready'); status('Paused'); } else if (e.data === 3) { face('Thinking'); status('Buffering…'); } else if (e.data === 0) { face('Ready'); if (repeat === 'one') { playTrack(track, false); return; } if (repeat === 'all') queue.push(track); nextTrack(); } },
+                        onError: e => { if (valid()) { playing = false; face('Ready'); status('YouTube cannot play this video here (' + e.data + '). Try Next or Open in YouTube.', true); } }
+                    }
+                });
+            } catch (e) { if (seq === generation) { face('Ready'); status(e.message + '. Use Open in YouTube.', true); } }
+        }
+        async function playSong(q, rememberOld = true) {
+            q = String(q).trim(); if (!q) return;
+            if (!navigator.onLine) { stopAll(); speech(internetMessage()); return; }
+            if (rememberOld) remember();
+            const seq = ++generation; destroyOutput(); current = null; candidates = []; $('now').textContent = 'Searching: ' + q; showLink(q); face('Thinking'); status('Searching online…');
+            if (!cloud) { face('Ready'); status('Sign in for integrated search, or tap Search on YouTube.', true); return; }
+            try {
+                const r = await api('/api/music/search', { query: q, language: lang() }, 18000); if (seq !== generation) return;
+                candidates = r.tracks.map(x => ({ ...x, query: q })); const first = candidates.shift(); if (!first) throw Error('No results'); playTrack(first, false);
+            }
+            catch (e) { if (seq === generation) { face('Ready'); status(e.message + ' Use Search on YouTube.', true); } }
+        }
+        function label(item) { return typeof item === 'string' ? item : item.title }
+        function renderQueue() { const list = $('queue'); list.replaceChildren(); queue.forEach((q, i) => { const li = document.createElement('li'); li.textContent = label(q) + ' '; const b = document.createElement('button'); b.textContent = 'Play'; b.onclick = () => { const x = queue.splice(i, 1)[0]; renderQueue(); typeof x === 'string' ? playSong(x) : playTrack(x) }; li.append(b); list.append(li) }); }
+        function nextTrack() { const source = queue.length ? queue : candidates; if (!source.length) { stopAll('No next track. Search for a song.'); return; } const q = source.splice(shuffle ? Math.floor(Math.random() * source.length) : 0, 1)[0]; renderQueue(); typeof q === 'string' ? playSong(q) : playTrack(q); }
+        function prevTrack() { const q = previous.pop(); if (!q) { status('No previous track'); return; } if (current?.id) queue.unshift(current); renderQueue(); playTrack(q, false); }
+        function addQueue(q) { if (queue.length >= 50) { status('Queue full', true); return; } if (q.trim()) queue.push(q.trim()); renderQueue(); status('Added to queue'); }
+        function toggleRepeat(mode) { repeat = mode || ({ off: 'one', one: 'all', all: 'off' })[repeat]; $('repeat').textContent = 'Repeat: ' + repeat; }
+        function toggleShuffle(value) { shuffle = typeof value === 'boolean' ? value : !shuffle; $('shuffle').textContent = 'Shuffle: ' + (shuffle ? 'on' : 'off'); }
+        function toggleMute(value) { muted = typeof value === 'boolean' ? value : !muted; audio.muted = muted; try { if (player) (muted ? player.mute() : player.unMute()); } catch { } $('mute').textContent = muted ? 'Unmute' : 'Mute'; }
+        function setVolume(n) { volume = Math.max(0, Math.min(100, n)); audio.volume = volume / 100; try { player?.setVolume(volume) } catch { } $('volume').value = volume; status('Volume ' + volume + '%'); }
+        function pause() { if (player) { try { player.pauseVideo() } catch { } } audio.pause(); if (browserSpeaking) window.speechSynthesis?.pause(); face('Ready'); status('Paused'); }
+        function resume() { if (player) { try { player.playVideo() } catch { status('Tap Play in the player.') } } else if (browserSpeaking) { window.speechSynthesis?.resume(); face('Speaking') } else if (audio.getAttribute('src')) audio.play().catch(() => status('Tap Play.')); else status('Nothing to resume'); }
+        audio.onplaying = () => { if (current?.kind === 'speech') { face('Speaking'); status('Speaking'); } };
+        audio.onended = () => { if (current?.kind === 'speech') stopAll() };
+        audio.onerror = () => { if (current?.kind === 'speech' && audio.getAttribute('src')) { const reply = $('answer').textContent; stopAll(); speech(reply); } };
+        async function ask(text) {
+            if (!cloud) { if (navigator.onLine) await probe(); if (!cloud) { stopAll(); speech(internetMessage()); return; } }
+            if (busy) { status('Jarvis is busy'); return; }
+            busy = true; const seq = ++generation; destroyOutput(); current = null; $('ytLink').hidden = true; face('Thinking'); status('Asking Gemini…');
+            try {
+                const r = await api('/api/ask', { text, language: lang() }); if (seq !== generation) return;
+                $('answer').textContent = r.reply;
+                if (r.audio) { const bytes = Uint8Array.from(atob(r.audio), c => c.charCodeAt(0)); speechURL = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' })); current = { kind: 'speech', title: 'Jarvis reply' }; audio.hidden = false; audio.src = speechURL; audio.volume = volume / 100; audio.muted = muted; audio.play().catch(() => status('Tap Play to hear the reply.')); }
+                else speech(r.reply);
+            } catch (e) { if (seq === generation) { face('Ready'); if (!navigator.onLine || e.name === 'TypeError' || e.name === 'AbortError') { cloud = false; network(); speech(internetMessage()); } else { status(e.message, true); $('answer').textContent = e.message; } } } finally { busy = false; }
+        }
+        function command(raw) {
+            const result = JarvisAgent.classify(raw, lang(), new Date(), cloud);
+            if (result.type === 'basic') { stopAll(); speech(result.reply, result.face); return; }
+            if (result.type === 'advanced') { ask(result.text); return; }
+            const v = result.value; const actions = {
+                play: () => playSong(v), pause, resume, stop: () => { queue = []; candidates = []; renderQueue(); stopAll('Stopped') }, next: nextTrack, previous: prevTrack,
+                replay: () => { if (current?.id) playTrack(current, false); else status('Nothing to repeat') },
+                mute: () => toggleMute(true), unmute: () => toggleMute(false), volume: () => setVolume(v), louder: () => setVolume(volume + 10), quieter: () => setVolume(volume - 10),
+                repeat: () => toggleRepeat(v), shuffle: () => toggleShuffle(v), add: () => addQueue(v), clear: () => { queue = []; renderQueue() }, queue: () => status(queue.map(label).join(', ') || 'Queue empty'), playing: () => status(current?.title || 'Nothing playing'),
+                ads: () => status('Use YouTube’s own Skip button when offered.'),
+                expression: () => { stopAll(); face(v); status(v + ' expression'); }
+            }; actions[result.action]?.();
+        }
+        $('loginForm').onsubmit = async e => { e.preventDefault(); try { await api('/api/login', { token: $('token').value }); $('token').value = ''; signedIn = cloud = true; localMode = false; display(true); status('Ready') } catch (e) { $('loginError').textContent = e.message } };
+        $('localMode').onclick = () => { localMode = true; display(true); status('Local basics ready') };
+        $('commandForm').onsubmit = e => { e.preventDefault(); const q = $('command').value; $('command').value = ''; command(q) };
+        $('queueForm').onsubmit = e => { e.preventDefault(); addQueue($('song').value); $('song').value = '' };
+        $('previous').onclick = prevTrack; $('next').onclick = nextTrack; $('pause').onclick = pause; $('resume').onclick = resume;
+        $('stop').onclick = () => command('stop'); $('repeat').onclick = () => toggleRepeat(); $('shuffle').onclick = () => toggleShuffle(); $('mute').onclick = () => toggleMute(); $('volume').oninput = () => setVolume(+$('volume').value); $('clearQ').onclick = () => command('clear queue');
+        $('reset').onclick = async () => { try { if (cloud) await api('/api/reset', {}); $('answer').textContent = ''; status('Conversation cleared') } catch (e) { status(e.message, true) } };
+        $('logout').onclick = async () => { stopAll(); if (cloud) try { await api('/api/logout', {}); } catch { } signedIn = false; cloud = false; localMode = false; display(false); };
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Recognition) { $('mic').disabled = true; $('micNote').textContent = 'Speech recognition unavailable. Type a command.'; }
+        $('mic').onclick = () => {
+            if (!Recognition) return; if (recognition) { recognition.stop(); return; }
+            const wasPlaying = playing || (!audio.paused && !audio.hidden); pause(); let submitted = false; const rec = new Recognition(); recognition = rec; rec.lang = lang(); rec.interimResults = false; rec.continuous = false;
+            // On supported browsers, request installed on-device recognition while offline.
+            if (!navigator.onLine && 'processLocally' in rec) rec.processLocally = true;
+            rec.onstart = () => { face('Listening'); status('Listening…'); $('mic').textContent = 'Stop listening' };
+            rec.onresult = e => { submitted = true; command(e.results[0][0].transcript) };
+            rec.onerror = e => { status('Voice input unavailable (' + e.error + '). Type a command instead.', true) };
+            rec.onend = () => { recognition = null; $('mic').textContent = '🎙 Speak to Jarvis'; if (!submitted) { if (wasPlaying) resume(); else face('Ready') } };
+            try { rec.start() } catch (e) { recognition = null; face('Ready'); status('Type a command instead.', true) }
+        };
+        window.addEventListener('offline', () => { cloud = false; stopAll('Offline: connect to play music or ask Gemini.'); network(); display(true); face('Offline'); });
+        window.addEventListener('online', () => { probe(); status('Internet restored; checking cloud…') });
+        document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
+        setInterval(() => { if (cloud && ['Music', 'Speaking', 'Listening', 'Happy', 'Sad', 'Sleep', 'Surprised'].includes(lastFace)) face(lastFace); }, 20000);
+        setInterval(probe, 30000);
+        const handoff = new URLSearchParams(location.hash.slice(1)).get('command');
+        if (handoff) { $('command').value = handoff.slice(0, 1500); history.replaceState(null, '', location.pathname + location.search); }
+        if (navigator.serviceWorker) navigator.serviceWorker.register('/sw.js').catch(() => { });
+        if (!navigator.onLine) { display(true); face('Offline'); status('Offline basics ready') } else probe().then(() => { if (!cloud && !signedIn) { display(false); $('loginError').textContent = 'Sign in or choose Use offline basics.'; } });
+    </script>
+</body>
+
+</html>
