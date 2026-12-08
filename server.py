@@ -5,12 +5,16 @@ import datetime
 import hmac
 import os
 import secrets
-import subprocess
+import json
+import html
+import re
 import threading
 import time
 from functools import wraps
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs, urlencode
+from urllib.request import urlopen
+from urllib.error import HTTPError, URLError
 
 from dotenv import load_dotenv
 from flask import Flask, Response, jsonify, request, send_from_directory, session
@@ -30,13 +34,11 @@ app.config.update(MAX_CONTENT_LENGTH=16384, SESSION_COOKIE_HTTPONLY=True,
 
 lock = threading.RLock()
 ask_lock = threading.Lock()
-stream_slot = threading.BoundedSemaphore(2)
 search_slot = threading.BoundedSemaphore(1)
 history = []
 face = "Ready"
 face_until = 0
-tickets = {}
-FACES = {"Ready", "Listening", "Thinking", "Speaking", "Music"}
+FACES = {"Ready", "Listening", "Thinking", "Speaking", "Music", "Happy", "Sad", "Sleep", "Surprised"}
 
 
 def matches(actual, expected):
@@ -77,7 +79,7 @@ def bad_input(error):
 def protect(response):
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["X-Frame-Options"] = "DENY"
     return response
 
@@ -85,6 +87,12 @@ def protect(response):
 @app.get("/")
 def index():
     return send_from_directory(ROOT, "index.html")
+
+
+@app.get("/agent.js")
+@app.get("/sw.js")
+def public_script():
+    return send_from_directory(ROOT, request.path.lstrip("/"))
 
 
 @app.get("/health")
@@ -156,7 +164,7 @@ def gemini_reply(text, language):
         if not reply:
             raise RuntimeError("Gemini returned no response")
         with lock:
-            history[:] = context + [types.Content(role="model", parts=[types.Part(text=reply)])]
+            history[:] = (context + [types.Content(role="model", parts=[types.Part(text=reply)])])[-16:]
         return reply
     finally:
         client.close()
@@ -204,6 +212,28 @@ def ask():
         set_face("Ready")
 
 
+@app.post("/api/device/ask")
+def device_ask():
+    """ESP32-only text handoff. No API keys leave the cloud."""
+    if not matches(request.headers.get("X-Device-Token", ""), DEVICE_TOKEN):
+        return Response("Unauthorized", status=401, mimetype="text/plain")
+    text = request.get_data(as_text=True).strip()
+    language = request.headers.get("X-Language", "en-IN")
+    if not text or len(text) > 500:
+        return Response("Enter up to 500 characters.", status=400, mimetype="text/plain")
+    if not ask_lock.acquire(blocking=False):
+        return Response("Jarvis is busy. Try again.", status=429, mimetype="text/plain")
+    set_face("Thinking")
+    try:
+        return Response(gemini_reply(text, language), mimetype="text/plain")
+    except Exception as exc:
+        app.logger.warning("Device Gemini error: %s", type(exc).__name__)
+        return Response("Gemini is unavailable. Check internet, model or quota.", status=502, mimetype="text/plain")
+    finally:
+        ask_lock.release()
+        set_face("Ready")
+
+
 @app.post("/api/reset")
 @authenticated
 def reset():
@@ -217,114 +247,77 @@ def reset():
     return jsonify(ok=True)
 
 
-def resolve_track(query):
-    import yt_dlp
-    # Resolve only search results, not arbitrary user-provided stream URLs.
-    # Use only recordings for which this playback method is permitted.
-    opts = dict(format="bestaudio[protocol^=http]/bestaudio/best", quiet=True,
-                no_warnings=True, noplaylist=True, skip_download=True,
-                socket_timeout=10, retries=1, extractor_retries=1, ignoreerrors=True)
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        result = ydl.extract_info("ytsearch2:" + query, download=False)
-    for song in (result or {}).get("entries") or []:
-        if not song or song.get("is_live") or not song.get("url"):
-            continue
-        url = song["url"]
-        if urlsplit(url).scheme != "https":
-            continue
-        return dict(title=song.get("title", query), url=url,
-                    duration=song.get("duration"), headers=song.get("http_headers") or {})
-    raise RuntimeError("No playable result")
+VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def youtube_id(text):
+    """Only recognize standard YouTube video URLs, never fetch arbitrary URLs."""
+    parsed = urlsplit(text)
+    if parsed.scheme not in ("https", "http"):
+        return None
+    host = parsed.hostname or ""
+    if host == "youtu.be":
+        value = parsed.path.strip("/")
+    elif host in ("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"):
+        if parsed.path == "/watch":
+            value = parse_qs(parsed.query).get("v", [""])[0]
+        elif parsed.path.startswith(("/shorts/", "/embed/")):
+            value = parsed.path.split("/")[2]
+        else:
+            value = ""
+    else:
+        value = ""
+    return value if VIDEO_ID.fullmatch(value) else None
+
+
+def search_tracks(query, language):
+    video = youtube_id(query)
+    if video:
+        return [{"id": video, "title": "YouTube video"}]
+    key = os.getenv("YOUTUBE_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("Music search needs YOUTUBE_API_KEY. Use Open in YouTube for now.")
+    params = urlencode({
+        "part": "snippet", "type": "video", "q": query,
+        "videoEmbeddable": "true", "videoSyndicated": "true",
+        "maxResults": 5, "regionCode": "IN", "key": key,
+        "relevanceLanguage": {"mr-IN": "mr", "hi-IN": "hi"}.get(language, "en"),
+    })
+    try:
+        with urlopen("https://www.googleapis.com/youtube/v3/search?" + params, timeout=12) as response:
+            result = json.load(response)
+    except HTTPError as exc:
+        app.logger.warning("YouTube search HTTP %s", exc.code)
+        raise RuntimeError("YouTube search is unavailable. Check API enablement, key or quota.") from None
+    except (URLError, TimeoutError, ValueError):
+        raise RuntimeError("YouTube search is temporarily unavailable.") from None
+    tracks = []
+    for item in result.get("items", []):
+        id_ = item.get("id", {}).get("videoId", "")
+        title = item.get("snippet", {}).get("title", "")
+        if VIDEO_ID.fullmatch(id_) and title:
+            tracks.append({"id": id_, "title": html.unescape(title)})
+    return tracks
 
 
 @app.post("/api/music/search")
 @authenticated
 def music_search():
-    query = str(obj().get("query", "")).strip()
+    data = obj()
+    query = str(data.get("query", "")).strip()
     if not query or len(query) > 250:
         raise ValueError("Enter a song or artist (up to 250 characters)")
     if not search_slot.acquire(blocking=False):
         return jsonify(error="Another music search is running"), 429
     try:
-        song = resolve_track(query)
-        ticket = secrets.token_urlsafe(24)
-        with lock:
-            now = time.monotonic()
-            for key in list(tickets):
-                if tickets[key][0] <= now:
-                    del tickets[key]
-            while len(tickets) >= 24:
-                del tickets[next(iter(tickets))]
-            tickets[ticket] = (now + 1800, song)
-        return jsonify(title=song["title"], duration=song["duration"],
-                       url="/api/music/stream/" + ticket)
-    except Exception as exc:
-        app.logger.warning("Music lookup failed: %s", type(exc).__name__)
-        return jsonify(error="No playable online audio found. Try another authorized recording."), 502
+        tracks = search_tracks(query, str(data.get("language", "en-IN")))
+        if not tracks:
+            return jsonify(error="No embeddable videos found. Try a different title or Open in YouTube."), 404
+        return jsonify(tracks=tracks)
+    except RuntimeError as exc:
+        return jsonify(error=str(exc)), 503
     finally:
         search_slot.release()
-
-
-@app.get("/api/music/stream/<ticket>")
-@authenticated
-def stream_music(ticket):
-    with lock:
-        record = tickets.get(ticket)
-    if not record or record[0] <= time.monotonic():
-        return jsonify(error="Music link expired; search again"), 410
-    if not stream_slot.acquire(blocking=False):
-        return jsonify(error="Too many streams; stop another track"), 429
-    song = record[1]
-    process = None
-    try:
-        import imageio_ffmpeg
-        args = [imageio_ffmpeg.get_ffmpeg_exe(), "-nostdin", "-loglevel", "error",
-                "-rw_timeout", "15000000"]
-        headers = "".join(f"{k}: {v}\r\n" for k, v in song["headers"].items()
-                          if not any(c in str(k)+str(v) for c in "\r\n"))
-        if headers:
-            args += ["-headers", headers]
-        args += ["-i", song["url"], "-vn", "-sn", "-dn", "-t", "600",
-                 "-ar", "44100", "-ac", "2", "-b:a", "128k", "-f", "mp3", "pipe:1"]
-        process = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        initial = process.stdout.read(4096)
-        if not initial:
-            raise RuntimeError("Empty audio stream")
-    except Exception:
-        if process:
-            process.kill()
-            process.wait()
-            process.stdout.close()
-        stream_slot.release()
-        return jsonify(error="Online audio could not be decoded"), 502
-    # Register cleanup even if the response is closed before iteration starts.
-    cleaned = False
-    def cleanup():
-        nonlocal cleaned
-        if cleaned:
-            return
-        cleaned = True
-        try:
-            if process.poll() is None:
-                process.kill()
-            process.wait()
-            process.stdout.close()
-        finally:
-            stream_slot.release()
-    def generate():
-        try:
-            yield initial
-            while True:
-                block = process.stdout.read(16384)
-                if not block:
-                    break
-                yield block
-        finally:
-            cleanup()
-    response = Response(generate(), mimetype="audio/mpeg")
-    response.call_on_close(cleanup)
-    return response
-
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.getenv("PORT", "8000")), threaded=True)
